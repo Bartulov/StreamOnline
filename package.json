@@ -1,0 +1,13 @@
+{
+  "name": "email-validator-api",
+  "version": "1.1.0",
+  "description": "API rapid pentru validare email, typo check si detectare temp-mail",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}
