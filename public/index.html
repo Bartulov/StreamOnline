@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MailGuard — Email Verification</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #111827;
+      --card-2: #0b101b;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #2563eb;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 420px at 50% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 18px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 720px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 26px;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.9rem, 4vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .hero p {
+      margin: 0 auto;
+      max-width: 540px;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 35%), var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type="email"] {
+      flex: 1;
+      min-width: 0;
+      height: 50px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="email"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    button.primary {
+      height: 50px;
+      padding: 0 24px;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #04101f;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    button.primary:hover { transform: translateY(-1px); }
+    button.primary:active { transform: translateY(0); }
+    button.primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .chip {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: rgba(56, 189, 248, 0.5);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .result {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+
+    .result.show { display: block; }
+
+    .verdict-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .badge.valid {
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    .badge.valid .dot { background: var(--ok); }
+
+    .badge.typo, .badge.risky {
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .badge.typo .dot, .badge.risky .dot { background: var(--warn); }
+
+    .badge.invalid {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .badge.invalid .dot { background: var(--bad); }
+
+    .speed {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reason {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .suggestion {
+      margin-bottom: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .stat .label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat .value {
+      font-size: 0.95rem;
+      font-weight: 650;
+      color: var(--text);
+    }
+
+    .json-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    button.ghost {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    button.ghost:hover { border-color: rgba(148, 163, 184, 0.45); }
+
+    pre {
+      margin: 0;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+
+    @media (max-width: 600px) {
+      form { flex-direction: column; }
+      button.primary { width: 100%; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>Email Verification</h1>
+      <p>Instantly check whether an address is valid, has active mail servers, contains a typo, or uses a disposable inbox.</p>
+    </header>
+
+    <main class="card">
+      <form id="verifyForm">
+        <input
+          id="emailInput"
+          type="email"
+          placeholder="Enter an email address..."
+          autocomplete="email"
+          required
+        />
+        <button id="submitBtn" class="primary" type="submit">Check Email</button>
+      </form>
+
+      <div class="samples">
+        <span>Quick tests:</span>
+        <button type="button" class="chip" data-email="contact@gmail.com">Valid</button>
+        <button type="button" class="chip" data-email="user@gdmail.com">Typo</button>
+        <button type="button" class="chip" data-email="test@10minutemail.com">Disposable</button>
+        <button type="button" class="chip" data-email="nope@nonexistent-domain-xyz.ro">Invalid</button>
+      </div>
+
+      <section id="result" class="result" aria-live="polite">
+        <div class="verdict-row">
+          <div id="badge" class="badge">
+            <span class="dot"></span>
+            <span id="verdictText">—</span>
+          </div>
+          <div id="speedText" class="speed"></div>
+        </div>
+
+        <p id="reasonText" class="reason"></p>
+        <button id="suggestionBtn" type="button" class="suggestion" style="display:none;"></button>
+
+        <div class="grid">
+          <div class="stat">
+            <div class="label">Provider</div>
+            <div id="providerVal" class="value">—</div>
+          </div>
+          <div class="stat">
+            <div class="label">MX Server</div>
+            <div id="mxVal" class="value">—</div>
+          </div>
+          <div class="stat">
+            <div class="label">Disposable</div>
+            <div id="dispVal" class="value">—</div>
+          </div>
+        </div>
+
+        <div class="json-bar">
+          <span>JSON Response</span>
+          <button id="copyBtn" type="button" class="ghost">Copy</button>
+        </div>
+        <pre id="jsonOutput"></pre>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById('verifyForm');
+    const input = document.getElementById('emailInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const resultEl = document.getElementById('result');
+    const badgeEl = document.getElementById('badge');
+    const verdictText = document.getElementById('verdictText');
+    const speedText = document.getElementById('speedText');
+    const reasonText = document.getElementById('reasonText');
+    const suggestionBtn = document.getElementById('suggestionBtn');
+    const providerVal = document.getElementById('providerVal');
+    const mxVal = document.getElementById('mxVal');
+    const dispVal = document.getElementById('dispVal');
+    const jsonOutput = document.getElementById('jsonOutput');
+    const copyBtn = document.getElementById('copyBtn');
+
+    let lastJson = '';
+
+    async function runCheck(email) {
+      const clean = email.trim();
+      if (!clean) return;
+
+      submitBtn.disabled = true;
+      resultEl.classList.add('show');
+      badgeEl.className = 'badge typo';
+      verdictText.textContent = 'Checking';
+      speedText.textContent = '';
+      reasonText.textContent = '';
+      suggestionBtn.style.display = 'none';
+
+      try {
+        const res = await fetch(`/v1/check-email?email=${encodeURIComponent(clean)}`);
+        const data = await res.json();
+
+        const verdict = data.verdict || (res.ok ? 'valid' : 'invalid');
+        badgeEl.className = `badge ${verdict}`;
+        verdictText.textContent = verdict;
+
+        const cacheTag = data.cached ? ' · cached' : '';
+        speedText.textContent = data.latencyMs != null ? `${data.latencyMs} ms${cacheTag}` : '';
+
+        reasonText.textContent = data.reason || data.error || '';
+        providerVal.textContent = data.provider || '—';
+        mxVal.textContent = data.hasMxRecords ? 'Active' : 'Missing';
+        dispVal.textContent = data.disposable ? 'Yes' : 'No';
+
+        if (data.suggestion) {
+          suggestionBtn.textContent = `Switch to ${data.suggestion}`;
+          suggestionBtn.dataset.suggestion = data.suggestion;
+          suggestionBtn.style.display = 'inline-flex';
+        } else {
+          suggestionBtn.style.display = 'none';
+        }
+
+        lastJson = JSON.stringify(data, null, 2);
+        jsonOutput.textContent = lastJson;
+      } catch {
+        badgeEl.className = 'badge invalid';
+        verdictText.textContent = 'error';
+        reasonText.textContent = 'Unable to reach the verification service.';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      runCheck(input.value);
+    });
+
+    document.querySelectorAll('.chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        input.value = btn.dataset.email;
+        runCheck(input.value);
+      });
+    });
+
+    suggestionBtn.addEventListener('click', () => {
+      const nextEmail = suggestionBtn.dataset.suggestion;
+      if (!nextEmail) return;
+      input.value = nextEmail;
+      runCheck(nextEmail);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastJson) return;
+      try {
+        await navigator.clipboard.writeText(lastJson);
+        copyBtn.textContent = 'Copied';
+        setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+      } catch {}
+    });
+  </script>
+</body>
+</html>
