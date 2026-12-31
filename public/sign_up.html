@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>Sign Up</title>
+  <style>
+    body { font-family: sans-serif; background: #f0f2f5; display: flex; justify-content: center; padding-top: 60px; }
+    .card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 320px; }
+    input { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+    button { width: 100%; padding: 10px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 8px; }
+    .msg { margin-top: 12px; font-size: 14px; font-weight: bold; text-align: center; }
+    .link { text-align: center; margin-top: 15px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h3>Creare cont</h3>
+    <input type="text" id="up-name" placeholder="Nume">
+    <input type="email" id="up-email" placeholder="Email">
+    <input type="password" id="up-pass" placeholder="Parolă">
+    <input type="password" id="up-confirm" placeholder="Confirmă parola">
+    <button onclick="signUp()">Creează cont</button>
+    <div id="msg" class="msg"></div>
+    <div class="link">Ai deja cont? <a href="/sign_in.html">Sign In</a></div>
+  </div>
+
+  <script>
+    async function signUp() {
+      const name = document.getElementById('up-name').value;
+      const email = document.getElementById('up-email').value;
+      const password = document.getElementById('up-pass').value;
+      const confirmPassword = document.getElementById('up-confirm').value;
+      const msg = document.getElementById('msg');
+
+      const res = await fetch('/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password, confirmPassword })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        msg.style.color = 'red';
+        msg.innerText = data.error;
+        return;
+      }
+
+      // Salvăm emailul ca să-l știe pagina de verificare și redirecționăm
+      localStorage.setItem('verifyEmail', email);
+      window.location.href = '/verify.html';
+    }
+  </script>
+</body>
+</html>
